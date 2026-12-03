@@ -14,7 +14,7 @@ reverse-practice/
 │  ├─ Asm Project/               C/C++ 与汇编对照实验
 │  ├─ C++ ClassAndObject Project/
 │  ├─ Memory Project/
-│  ├─ ParserWndowsFormat Project/
+│  ├─ ParserWindowsFormat Project/
 │  ├─ Stack Project/
 │  ├─ Thread Project/
 │  └─ float_test.c
@@ -42,7 +42,7 @@ reverse-practice/
 
 ### 2. 汇编对照与编译器行为
 
-[demoTest/Asm Project](./demoTest/Asm%20Project/) 是源码与反汇编的直接对照实验集。每个主题都提供 x86/x64 Release 程序、PDB 符号和 IDA 数据库，适合观察高级语言如何转换为机器指令。
+[demoTest/Asm Project](./demoTest/Asm%20Project/) 是源码与反汇编的直接对照实验集，适合观察高级语言如何转换为机器指令。多数主题提供 x86/x64 Release 程序、PDB 符号和 IDA 数据库；个别旧目录可能只有其中一种架构或一份基准 `.i64`，具体以目录内文件为准。
 
 | 模块 | 主要内容 | 观察重点 |
 |---|---|---|
@@ -86,11 +86,24 @@ reverse-practice/
 
 #### PE/PDB 解析
 
-[ParserWndowsFormat Project](./demoTest/ParserWndowsFormat%20Project/) 包含 PE 与 PDB 解析相关代码：
+[ParserWindowsFormat Project](./demoTest/ParserWindowsFormat%20Project/) 是仓库中的 Windows 文件格式解析项目，包含 PE 解析、DIA/PDB 符号读取和配套源码文档。
 
-- `PEParser.cpp/.h`：PE 文件结构解析。
-- `PDBParser.cpp/.h`：PDB 符号信息解析。
-- `NetDownloader.cpp/.h`：网络下载辅助。
+- `PEParser.cpp/.h`：PE 文件结构解析，包括文件头、节表、RVA/FOA 转换、导出表、资源表、TLS、调试信息、重定位和内存镜像操作。
+- `PDBParser.cpp/.h`：基于微软 DIA SDK 的 PDB 符号封装，负责加载 PDB、查找作用域、按地址查找符号、枚举符号和 DIA 表。
+- `PDBSymbol.cpp`：PDB 属性字符串表、调用约定表、寄存器表和寄存器名解析。
+- `main.cpp`：PE/PDB 解析演示入口，包含 `PDB_Display_UDT`、`PDB_Display_SourceFile` 和 `PDB_Display_Tree` 等示例。
+- `PDBParser_Doc/`：PDBParser 的配套源码文档，可从 [文档首页](./demoTest/ParserWindowsFormat%20Project/PDBParser_Doc/00_Overview.html) 开始阅读。
+- `DIA SDK/`：项目配套的 DIA 头文件、导入库和 `msdia140.dll`。
+
+PDBParser 的定位是 **DIA SDK 的 C++ 封装层**，不是独立的 PDB 文件格式解析器。目前覆盖的主要能力包括：
+
+- 加载 `.pdb`、`.exe`、`.dll`、`.sys`，打开 DIA 会话并取得全局符号。
+- 枚举编译单元、公共符号、UDT、Enum、Typedef、数据成员、函数、函数调试边界和 using namespace。
+- 递归查找作用域符号，按 VA、RVA、Section 地址查找符号。
+- 按地址查行号，并枚举源码文件、行号、节贡献、段、帧数据和注入源码。
+- 生成类型字符串、格式化成员声明，并提供语言、处理器、调用约定、校验和、帧类型和寄存器映射表。
+
+PDBParser 通过回调注册表交付结果。调用方需要先注册对应的 `CALLBACK_TYPE`，再调用 `EnumXxx`；回调中的 BSTR 和临时数组只在回调期内有效。详细字段、状态码和生命周期说明见 `PDBParser_Doc/`。
 
 #### 多线程与线程池
 
@@ -125,9 +138,19 @@ reverse-practice/
 git clone https://github.com/cnHHHHHcn/reverse-practice.git
 ```
 
+### 运行 ParserWindowsFormat Project
+
+1. 使用 Visual Studio 2022 打开 `demoTest/ParserWindowsFormat Project/ParserWindowsFormat.sln`。
+2. 选择 `Debug` 或 `Release`，并选择 `x86` 或 `x64`。
+3. `main.cpp` 中默认写死了 PDB 路径，运行前请改成自己机器上的匹配 PDB 文件。
+4. 当前 `main()` 默认调用 `PDB_Display_UDT()`；PE/PDB 的其他演示函数可以在 `main.cpp` 中切换。
+5. `DIA SDK/` 随项目提供。如果本机链接时报错，按 `tips.txt` 的提示检查 DIA SDK 路径和 `msdia140.dll` 注册情况。
+6. PDBParser 的详细接口、状态码和字段说明位于 [PDBParser_Doc/00_Overview.html](./demoTest/ParserWindowsFormat%20Project/PDBParser_Doc/00_Overview.html)。
+
 ## 说明
 
 - `Asm Project` 目录中的 EXE、PDB 和 `.i64` 是预先构建并分析好的文件。
+- `ParserWindowsFormat Project` 的 PDB 演示需要与当前可执行文件匹配的 PDB；PDB 版本或 GUID/Age 不匹配时，DIA 可能加载失败。
 - 汇编结果会受到编译器版本、优化选项、运行库和目标架构影响，应以实际反汇编为准。
 - 部分源码中的中文字符串使用 GBK 编码，终端代码页不匹配时可能出现乱码。
 - 本项目中的技术仅用于安全研究、教学和底层原理学习。
