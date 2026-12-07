@@ -129,6 +129,7 @@ namespace PDB {
 		CV_access_e Access;
 		DataKind Kind;
 		DWORD OffsetInUDT;
+		ULONGLONG TypeLength;	// 成员类型长度：DIA 的 get_length 对数据成员不可用，需从 get_type()->get_length 取
 		DWORD RegisterId;
 		DWORD BitPosition;
 		DWORD token;
