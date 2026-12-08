@@ -10,6 +10,8 @@ DWORD g_dwMachineType = 0;
 int PE_demo();
 int PDB_demo();
 
+int PE_getSymbolLink();
+
 int PDB_Display_UDT();
 int PDB_Display_SourceFile();
 int PDB_Display_Tree();
@@ -43,9 +45,28 @@ static inline const wchar_t* Flag(BOOL b) {
 
 int main(){
 	// PE_demo();
+	PE_getSymbolLink();
 	// PDB_demo();
-	PDB_Display_UDT();
+	// PDB_Display_UDT();
 	// PDB_Display_SourceFile();
+	return 0;
+}
+
+int PE_getSymbolLink() {
+	DWORD FileSize = 0;
+	void* pFile = nullptr;
+	PE::STATUS a = PE::Read(L"C:\\Users\\OMEN\\Desktop\\ntoskrnl\\Window10-22H2\\Windows10-22H2-ntoskrnl.exe", pFile, FileSize);
+	PE::DebugInfo dbg = { 0 };
+	PE::GetDebugTable(pFile, dbg);
+	void* cv = nullptr;
+	char* pdbFile = nullptr;
+	PE::GetDebugPDB(pFile, dbg, cv, pdbFile);
+	system("chcp 65001");
+	std::cout << pdbFile << std::endl;
+	std::string pdbOrder;
+	PE::GetSysPDB_URL(cv, pdbOrder);
+	std::cout << pdbOrder;
+	free(dbg.Items);
 	return 0;
 }
 
@@ -71,7 +92,7 @@ int PDB_demo() {
 
 	// 加载并校验 PDB
 	PDB::STATUS st = PDB::IsValidateAndRead(
-		L"D:\\Program\\工程\\C++\\R3 Debug Project\\ParserWindowsFormat Project\\x64\\Debug\\ParserWindowsFormat.pdb" /* L"C:\\Users\\OMEN\\Desktop\\MFCLibpvzCheat.PDB"*/,
+		/*L"D:\\Program\\工程\\C++\\R3 Debug Project\\ParserWindowsFormat Project\\x64\\Debug\\ParserWindowsFormat.pdb" */  L"C:\\Users\\OMEN\\Desktop\\ntoskrnl\\Window10-22H2\\Windows10-22H2-ntoskrnl.exe",
 		0x140000000,
 		&pDataSource,
 		&pSession,
@@ -332,7 +353,7 @@ int PDB_Display_UDT(){
     }
 
     IDiaSymbol* pDataSymbol = nullptr;
-    st = PDB::FindScope(pGlobal, SymTagUDT, (BSTR)L"PDB::_TYPEDEF::PROPERTY", &pDataSymbol);
+    st = PDB::FindScope(pGlobal, SymTagUDT, (BSTR)L"PDB::_SYMBOL_ADDRESS", &pDataSymbol);
     if (st == PDB::PDB_STATUS_SUCCESS) {
         st = PDB::EnumDatas(pDataSymbol, cbStatus);
         if (st != PDB::PDB_STATUS_SUCCESS) {
